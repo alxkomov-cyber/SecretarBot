@@ -1,0 +1,23 @@
+# CI для Version 2 (этап 4.6). Корень репозитория = содержимое папки Version2,
+# поэтому workflow лежит в .github/workflows/ci.yml и работает из корня.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка зависимостей
+        run: pip install -r requirements.txt
+      - name: Компиляция, тесты и метрики
+        run: python scripts/ci_check.py
