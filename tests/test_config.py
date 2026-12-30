@@ -60,6 +60,28 @@ class ConfigTests(unittest.TestCase):
             problems = config.validate_config()
         self.assertTrue(any("ALLOWED_USER_ID" in p for p in problems))
 
+    def test_deprecated_llm_models_are_replaced(self):
+        self.assertEqual(
+            config.resolve_llm_model("llama-3.3-70b-versatile"),
+            ("openai/gpt-oss-120b", "llama-3.3-70b-versatile"),
+        )
+        self.assertEqual(
+            config.resolve_llm_model("llama-3.1-8b-instant"),
+            ("openai/gpt-oss-20b", "llama-3.1-8b-instant"),
+        )
+
+    def test_empty_or_current_llm_model_is_not_replaced(self):
+        self.assertEqual(
+            config.resolve_llm_model(None), (config.DEFAULT_LLM_MODEL, None)
+        )
+        self.assertEqual(
+            config.resolve_llm_model("openai/gpt-oss-120b"),
+            ("openai/gpt-oss-120b", None),
+        )
+        self.assertEqual(
+            config.resolve_llm_model("custom/model"), ("custom/model", None)
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1388,6 +1388,12 @@ def _check_notion_schema() -> list[str]:
 
 def main() -> None:
     setup_logging(config.LOG_LEVEL)
+    if config.LLM_MODEL_REPLACED_FROM:
+        logger.warning(
+            "LLM_MODEL=%s выведена из Groq; использую %s",
+            config.LLM_MODEL_REPLACED_FROM,
+            config.LLM_MODEL,
+        )
 
     problems = config.validate_config()
     for problem in problems:

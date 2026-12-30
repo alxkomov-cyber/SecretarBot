@@ -70,7 +70,7 @@ python main.py
 | `KNOWLEDGE_DB_ID` | нет | база знаний (без неё «Аналитик» не сохраняет статьи) |
 | `TIMEZONE` | нет | по умолчанию `Europe/Moscow` |
 | `LOG_LEVEL` | нет | по умолчанию `INFO` |
-| `LLM_MODEL`, `TRANSCRIBE_MODEL` | нет | модели Groq |
+| `LLM_MODEL`, `TRANSCRIBE_MODEL` | нет | модели Groq; по умолчанию `openai/gpt-oss-120b` и `whisper-large-v3` |
 | `ASSISTANT_DB_PATH` | нет | путь к SQLite (по умолчанию `data/assistant.db`) |
 | `VOCABULARY_PATH` | нет | путь к `vocabulary.json` |
 | `TRIAGE_CONFIDENCE_THRESHOLD` | нет | порог уверенности triage (по умолчанию `0.6`) |

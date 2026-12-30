@@ -222,7 +222,7 @@ class CiTests(unittest.TestCase):
         self.assertIn("compile_sources", script_text)
         workflow_text = workflow.read_text(encoding="utf-8")
         self.assertIn("scripts/ci_check.py", workflow_text)
-        self.assertIn("working-directory: Version2", workflow_text)
+        self.assertIn("working-directory: .", workflow_text)
 
 
 if __name__ == "__main__":

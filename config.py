@@ -36,7 +36,25 @@ DASHBOARD_TOKEN = os.getenv("DASHBOARD_TOKEN") or None
 
 TIMEZONE_NAME = os.getenv("TIMEZONE", "Europe/Moscow")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
-LLM_MODEL = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
+
+DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
+# Выведенные Groq модели: 16.08.2026 отключены для Free/Developer-планов.
+DEPRECATED_LLM_MODELS = {
+    "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+}
+
+
+def resolve_llm_model(name: str | None) -> tuple[str, str | None]:
+    """Возвращает (рабочая модель, заменённая устаревшая модель или None)."""
+    raw = (name or "").strip() or DEFAULT_LLM_MODEL
+    replacement = DEPRECATED_LLM_MODELS.get(raw)
+    if replacement:
+        return replacement, raw
+    return raw, None
+
+
+LLM_MODEL, LLM_MODEL_REPLACED_FROM = resolve_llm_model(os.getenv("LLM_MODEL"))
 TRANSCRIBE_MODEL = os.getenv("TRANSCRIBE_MODEL", "whisper-large-v3")
 
 
