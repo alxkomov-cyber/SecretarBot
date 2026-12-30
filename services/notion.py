@@ -355,6 +355,16 @@ def _create_page(database_id: str, properties: dict, blocks: list[dict]) -> dict
     return page
 
 
+def _is_missing_property_error(exc: NotionAPIError, property_name: str) -> bool:
+    """True, если Notion отверг свойство, которого нет в схеме базы."""
+    message = (exc.message or "").lower()
+    return (
+        exc.status_code == 400
+        and property_name.lower() in message
+        and ("not a property" in message or "does not exist" in message)
+    )
+
+
 def create_task(
     title,
     category="Входящие",
@@ -379,11 +389,24 @@ def create_task(
     }
     if due_date:
         properties["Дата"] = {"date": {"start": due_date}}
-    if project:
-        properties["Проект"] = {"select": {"name": str(project).strip()}}
+    project_name = str(project).strip() if project else ""
+    if project_name:
+        properties["Проект"] = {"select": {"name": project_name}}
 
     blocks = text_to_paragraph_blocks(content_text or "...")
-    page = _create_page(config.NOTION_DB_ID, properties, blocks)
+    try:
+        page = _create_page(config.NOTION_DB_ID, properties, blocks)
+    except NotionAPIError as exc:
+        if not (project_name and _is_missing_property_error(exc, "Проект")):
+            raise
+        logger.warning(
+            "Notion: в базе задач нет свойства «Проект» — создаю задачу «%s» без проекта",
+            title,
+        )
+        fallback_properties = {
+            key: value for key, value in properties.items() if key != "Проект"
+        }
+        page = _create_page(config.NOTION_DB_ID, fallback_properties, blocks)
     logger.info("Notion: создана задача page_id=%s", page.get("id"))
     return page
 
@@ -722,6 +745,7 @@ TASK_REQUIRED_PROPERTIES = {
     "Обработано ИИ": "checkbox",
     "Изменено": "last_edited_time",
     "Дата создания": "created_time",
+    "Проект": "select",
 }
 
 KNOWLEDGE_REQUIRED_PROPERTIES = {

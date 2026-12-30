@@ -14,6 +14,7 @@ TASK_PROPS = {
     "Обработано ИИ": {"type": "checkbox"},
     "Изменено": {"type": "last_edited_time"},
     "Дата создания": {"type": "created_time"},
+    "Проект": {"type": "select"},
 }
 
 
@@ -38,6 +39,13 @@ class SchemaValidationTests(unittest.TestCase):
         with mock.patch.object(notion, "_request", return_value={"properties": props}):
             problems = notion.validate_database_schema("db", notion.TASK_REQUIRED_PROPERTIES)
         self.assertTrue(any("Дата" in p and "rich_text" in p for p in problems))
+
+    def test_missing_project_property_is_reported(self):
+        props = dict(TASK_PROPS)
+        del props["Проект"]
+        with mock.patch.object(notion, "_request", return_value={"properties": props}):
+            problems = notion.validate_database_schema("db", notion.TASK_REQUIRED_PROPERTIES)
+        self.assertTrue(any("Проект" in p and "нет свойства" in p for p in problems))
 
     def test_empty_database_id_reported(self):
         self.assertTrue(notion.validate_database_schema("", notion.TASK_REQUIRED_PROPERTIES))

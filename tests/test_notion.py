@@ -220,6 +220,34 @@ class CreateTaskTests(unittest.TestCase):
         self.assertEqual(calls[1][0], "PATCH")
         self.assertIn("/blocks/new-page/children", calls[1][1])
 
+    def test_create_task_retries_without_project_if_property_missing(self):
+        calls = []
+        error = notion.NotionAPIError("POST", "/pages", 400, "Проект is not a property that exists.")
+
+        def fake_request(method, path, payload=None, params=None):
+            calls.append((method, path, payload))
+            if method == "POST" and path == "/pages" and "Проект" in payload["properties"]:
+                raise error
+            return {"id": "new-page", "url": "https://notion.so/new-page"}
+
+        with mock.patch.object(notion, "_request", side_effect=fake_request):
+            page = notion.create_task("Идея отчёта", "Работа", project="Вайп-отчетинг")
+
+        self.assertEqual(page["id"], "new-page")
+        self.assertEqual(len(calls), 2)
+        self.assertIn("Проект", calls[0][2]["properties"])
+        self.assertNotIn("Проект", calls[1][2]["properties"])
+        self.assertEqual(
+            calls[1][2]["properties"]["Задача"]["title"][0]["text"]["content"],
+            "Идея отчёта",
+        )
+
+    def test_create_task_reraises_other_notion_errors(self):
+        error = notion.NotionAPIError("POST", "/pages", 400, "Категория is not a property that exists.")
+        with mock.patch.object(notion, "_request", side_effect=error):
+            with self.assertRaises(notion.NotionAPIError):
+                notion.create_task("Идея отчёта", project="Вайп-отчетинг")
+
     def test_create_knowledge_record_requires_db(self):
         with mock.patch.object(notion.config, "KNOWLEDGE_DB_ID", None):
             with self.assertRaises(notion.NotionConfigError):
